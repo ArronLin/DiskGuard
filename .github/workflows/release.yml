@@ -136,12 +136,12 @@ jobs:
           $portableZip = "release\DiskGuard-Portable-$ver-win-x64-net10.zip"
           $sums = "release\SHA256SUMS.txt"
 
-          $notes = @"
-          ## DiskGuard $tag — Windows C 盘体检与安全清理助手
+          $notes = @'
+          ## DiskGuard __TAG__ — Windows C 盘体检与安全清理助手
 
           ### 下载说明
-          - **`DiskGuard-Setup-$ver-win-x64.exe`（推荐）**：标准 Windows 安装包（内置完整运行时，无需预装 .NET 10；支持普通用户目录安装或自定义安装到 D 盘，带标准卸载程序与桌面快捷方式）。
-          - **`DiskGuard-Portable-$ver-win-x64-net10.zip`**：超轻量便携版（约 200 KB，适合已安装 .NET 10 桌面运行时的开发者）。
+          - **`DiskGuard-Setup-__VER__-win-x64.exe`（推荐）**：标准 Windows 安装包（内置完整运行时，无需预装 .NET 10；支持普通用户目录安装或自定义安装到 D 盘，带标准卸载程序与桌面快捷方式）。
+          - **`DiskGuard-Portable-__VER__-win-x64-net10.zip`**：超轻量便携版（约 170 KB，适合已安装 .NET 10 桌面运行时的开发者）。
 
           ### 核心特性
           - **系统体检总览**：磁盘容量健康度、物理/提交内存、`dwm.exe` / `vmmemWSL` 泄漏预警、NTFS SSD TRIM 与 NVMe SMART 检测、核心驱动过时提醒。
@@ -149,7 +149,8 @@ jobs:
           - **C 盘空间剖析**：Win32 `FindFirstFileExW` 高速排软链扫描，严格跳过 Junction/软链，支持逐层下钻与 Top 35 单体大文件定位。
           - **缓存迁移与系统优化**：一键将 `GOCACHE / NPM_CONFIG_CACHE / UV_CACHE_DIR / PIP_CACHE_DIR / NUGET_PACKAGES / PLAYWRIGHT_BROWSERS_PATH` 迁离 C 盘，支持 UTF-8 无 BOM 的 `.wslconfig` 配置与交流插电防卡顿优化。
           - **自动备份与一键还原**：改动前自动生成时间戳快照并支持界面内一键回滚。
-          "@
+          '@
+          $notes = $notes.Replace('__TAG__', $tag).Replace('__VER__', $ver)
 
           $notesFile = "release\RELEASE_NOTES.md"
           Set-Content -Path $notesFile -Value $notes -Encoding UTF8
