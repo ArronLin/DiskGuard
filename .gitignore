@@ -3,6 +3,8 @@ bin/
 obj/
 App/
 publish/
+release/
+installer/output/
 out/
 dist/
 .vs/

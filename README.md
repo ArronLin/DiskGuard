@@ -37,24 +37,35 @@
 
 ---
 
-## 环境要求与构建运行
+## 下载安装（普通用户推荐）
+
+前往 **[GitHub Releases](https://github.com/ArronLin/DiskGuard/releases/latest)** 下载：
+
+* **`DiskGuard-Setup-<version>-win-x64.exe`（推荐）**：标准 Windows 安装包，**内置完整运行时，无需预装 .NET 10**；支持免管理员安装到用户目录或自定义安装到 D 盘，带开始菜单/桌面快捷方式与系统标准卸载入口。
+* **`DiskGuard-Portable-<version>-win-x64-net10.zip`**：超轻量便携版（约 200 KB），适合已安装 .NET 10 运行时的开发者，解压即用。
+
+---
+
+## 环境要求与从源码构建
 
 * **操作系统**：Windows 10 / Windows 11 (x64)
 * **SDK**：[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+* **本地生成安装包（可选）**：[Inno Setup 6](https://jrsoftware.org/isinfo.php)（推送 `v*` Tag 时 GitHub Actions 会自动生成并发布安装包至 Releases）
 
 ```powershell
 # 克隆仓库
-git clone https://github.com/<your-username>/DiskGuard.git
+git clone https://github.com/ArronLin/DiskGuard.git
 cd DiskGuard
 
 # 方式一：直接编译并运行
 dotnet run -c Release
 
-# 方式二：使用发布脚本生成独立可执行目录（含自动自检）
+# 方式二：发布轻量便携版并自动自检
 powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1
-```
 
-发布产物位于 `publish\DiskGuard.exe`（基于系统已安装的 .NET 10 桌面运行时，体积仅约 300 KB，内存占用约 40 MB）。
+# 方式三：本地打包完整 Windows 安装包（需安装 Inno Setup 6）
+powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1 -Version 1.0.0 -BuildInstaller
+```
 
 ### 命令行只读自检
 
@@ -70,7 +81,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1
 
 ```text
 DiskGuard/
-├── .github/workflows/build.yml      # GitHub Actions Windows 构建 CI
+├── .github/workflows/
+│   ├── build.yml                    # Push/PR 自动构建 CI
+│   └── release.yml                  # Tag (v*) 自动打包 Inno Setup 安装包并发布 GitHub Release
+├── Assets/
+│   └── DiskGuard.ico                # 多分辨率应用与安装包图标
+├── installer/
+│   └── DiskGuard.iss                # Inno Setup 6 安装包配置脚本
 ├── Models/
 │   └── Models.cs                    # 视图模型、格式化与状态定义
 ├── Services/

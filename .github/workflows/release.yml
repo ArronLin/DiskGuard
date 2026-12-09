@@ -1,0 +1,166 @@
+name: Build & Publish Windows Installer Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Determine release version & tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tag = $env:GITHUB_REF_NAME
+            $ver = $tag.TrimStart('v')
+          } else {
+            $ver = "${{ inputs.version }}".TrimStart('v')
+            $tag = "v$ver"
+          }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Release Tag: $tag | Version: $ver"
+
+      - name: Publish Self-Contained win-x64 (for Installer)
+        shell: pwsh
+        run: |
+          dotnet publish DiskGuard.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:Version=${{ steps.meta.outputs.version }} `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o dist\self-contained `
+            --nologo
+
+      - name: Run Read-Only SelfTest on Self-Contained Build
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD\dist\self-contained\DiskGuard.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Write-Host "SelfTest ExitCode: $($p.ExitCode)"
+          $log = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "DiskGuardBackups\logs\selftest.log"
+          if (Test-Path $log) { Get-Content $log }
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - name: Publish Portable Framework-Dependent (.NET 10)
+        shell: pwsh
+        run: |
+          dotnet publish DiskGuard.csproj `
+            -c Release `
+            --no-self-contained `
+            -p:Version=${{ steps.meta.outputs.version }} `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o dist\portable `
+            --nologo
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Compress-Archive -Path "dist\portable\*" -DestinationPath "release\DiskGuard-Portable-${{ steps.meta.outputs.version }}-win-x64-net10.zip" -Force
+
+      - name: Build Windows Installer (Inno Setup 6)
+        shell: pwsh
+        run: |
+          $iscc = @(
+            (Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source),
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+
+          if (-not $iscc) {
+            Write-Host "Inno Setup 6 not pre-installed, installing via choco..."
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+
+          $innoDir = Split-Path -Parent $iscc
+          $zhIsl = Join-Path $innoDir "Languages\ChineseSimplified.isl"
+          $argsList = @(
+            "/DAppVersion=${{ steps.meta.outputs.version }}",
+            "/DPublishDir=$PWD\dist\self-contained",
+            "/DOutputDir=$PWD\release"
+          )
+          if (Test-Path $zhIsl) {
+            $argsList += "/DHasZhCN"
+            Write-Host "Found ChineseSimplified.isl -> enabling zh-CN installer UI"
+          }
+          $argsList += "$PWD\installer\DiskGuard.iss"
+
+          & $iscc @argsList
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Generate SHA256 Checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem "release\*" -File | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)"
+          } | Set-Content -Path "release\SHA256SUMS.txt" -Encoding UTF8
+          Get-Content "release\SHA256SUMS.txt"
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiskGuard-Release-${{ steps.meta.outputs.version }}
+          path: release/
+          retention-days: 30
+
+      - name: Create or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $ver = "${{ steps.meta.outputs.version }}"
+          $setupExe = "release\DiskGuard-Setup-$ver-win-x64.exe"
+          $portableZip = "release\DiskGuard-Portable-$ver-win-x64-net10.zip"
+          $sums = "release\SHA256SUMS.txt"
+
+          $notes = @"
+          ## DiskGuard $tag — Windows C 盘体检与安全清理助手
+
+          ### 下载说明
+          - **`DiskGuard-Setup-$ver-win-x64.exe`（推荐）**：标准 Windows 安装包（内置完整运行时，无需预装 .NET 10；支持普通用户目录安装或自定义安装到 D 盘，带标准卸载程序与桌面快捷方式）。
+          - **`DiskGuard-Portable-$ver-win-x64-net10.zip`**：超轻量便携版（约 200 KB，适合已安装 .NET 10 桌面运行时的开发者）。
+
+          ### 核心特性
+          - **系统体检总览**：磁盘容量健康度、物理/提交内存、`dwm.exe` / `vmmemWSL` 泄漏预警、NTFS SSD TRIM 与 NVMe SMART 检测、核心驱动过时提醒。
+          - **一键安全清理**：按「无风险 / 需确认 / 需管理员」三级分级，自动发现临时文件、开发缓存、`*-updater` 更新包残留、旧版软件副本、回收站与 DISM 系统更新旧组件，前后数值实时对比。
+          - **C 盘空间剖析**：Win32 `FindFirstFileExW` 高速排软链扫描，严格跳过 Junction/软链，支持逐层下钻与 Top 35 单体大文件定位。
+          - **缓存迁移与系统优化**：一键将 `GOCACHE / NPM_CONFIG_CACHE / UV_CACHE_DIR / PIP_CACHE_DIR / NUGET_PACKAGES / PLAYWRIGHT_BROWSERS_PATH` 迁离 C 盘，支持 UTF-8 无 BOM 的 `.wslconfig` 配置与交流插电防卡顿优化。
+          - **自动备份与一键还原**：改动前自动生成时间戳快照并支持界面内一键回滚。
+          "@
+
+          $notesFile = "release\RELEASE_NOTES.md"
+          Set-Content -Path $notesFile -Value $notes -Encoding UTF8
+
+          $exists = $true
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { $exists = $false }
+
+          if ($exists) {
+            gh release upload $tag $setupExe $portableZip $sums --clobber
+            gh release edit $tag --title "DiskGuard $tag" --notes-file $notesFile
+          } else {
+            gh release create $tag $setupExe $portableZip $sums --title "DiskGuard $tag" --notes-file $notesFile
+          }

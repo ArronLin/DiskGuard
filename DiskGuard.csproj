@@ -11,8 +11,13 @@
     <Product>DiskGuard - C盘体检与安全清理助手</Product>
     <Description>Windows C盘排软链空间体检、安全缓存清理、开发缓存迁移与备份还原工具</Description>
     <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\DiskGuard.ico</ApplicationIcon>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <PublishSingleFile>false</PublishSingleFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\DiskGuard.ico" />
+  </ItemGroup>
 
 </Project>
