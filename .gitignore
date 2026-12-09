@@ -1,0 +1,29 @@
+## Visual Studio / .NET / WPF
+bin/
+obj/
+App/
+publish/
+out/
+dist/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.pdb
+*.log
+*.lnk
+
+## Backups & local diagnostic outputs
+DiskGuardBackups/
+*.reg
+*.pow
+*.bak
+
+## OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

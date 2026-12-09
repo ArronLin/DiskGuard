@@ -1,0 +1,600 @@
+<Window x:Class="DiskGuard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DiskGuard — Windows C 盘体检与安全清理助手"
+        Width="1220" Height="780"
+        MinWidth="1020" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource CanvasBgBrush}"
+        FontFamily="{StaticResource UiFont}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="228" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ==================== LEFT SIDEBAR ==================== -->
+        <Border Grid.Column="0"
+                Background="{StaticResource SidebarBgBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel Margin="14,18,14,16">
+                <!-- Brand Header -->
+                <StackPanel DockPanel.Dock="Top" Margin="6,0,6,20">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource PrimaryBrush}">
+                            <Path Data="M12,2 L4,5.5 V11.2 C4,16.5 7.4,21.3 12,22.5 C16.6,21.3 20,16.5 20,11.2 V5.5 L12,2 Z M10.6,15.6 L7.5,12.5 L8.9,11.1 L10.6,12.8 L15.1,8.3 L16.5,9.7 L10.6,15.6 Z"
+                                  Fill="White" Stretch="Uniform" Margin="7" />
+                        </Border>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="DiskGuard" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Text="C 盘体检与安全清理" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Safety Guardrail Box at Bottom -->
+                <Border DockPanel.Dock="Bottom"
+                        Background="{StaticResource SafeBgBrush}"
+                        BorderBrush="#A7F3D0"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="11,10"
+                        Margin="2,12,2,0">
+                    <StackPanel>
+                        <TextBlock Text="安全底线已锁定" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SafeBrush}" />
+                        <TextBlock Text="• 先只读体检，确认后再清理&#x0a;• 严格排除软链，不误删 D 盘&#x0a;• 绝不关 Defender / Update&#x0a;• 绝不删个人数据与 Cookie"
+                                   FontSize="11.2"
+                                   Foreground="#065F46"
+                                   LineHeight="17"
+                                   Margin="0,4,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Navigation Tabs (5 items) -->
+                <StackPanel VerticalAlignment="Top">
+                    <RadioButton x:Name="NavOverview" Style="{StaticResource NavButton}" GroupName="MainNav" IsChecked="True" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M3,13 H11 V3 H3 V13 Z M3,21 H11 V15 H3 V21 Z M13,21 H21 V11 H13 V21 Z M13,3 V9 H21 V3 H13 Z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" />
+                            <TextBlock Text="系统体检总览" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavCleanup" Style="{StaticResource NavButton}" GroupName="MainNav" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 18,19 V7 H6 V19 Z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" />
+                            <TextBlock Text="一键安全清理" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavAnalyzer" Style="{StaticResource NavButton}" GroupName="MainNav" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M10,4 H4 C2.9,4 2,4.9 2,6 V18 C2,19.1 2.9,20 4,20 H20 C21.1,20 22,19.1 22,18 V8 C22,6.9 21.1,6 20,6 H12 L10,4 Z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" />
+                            <TextBlock Text="C 盘空间剖析" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavOptimize" Style="{StaticResource NavButton}" GroupName="MainNav" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.68 19.18,11.36 19.13,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.33 18.99,5.26 18.77,5.33 L16.38,6.29 C15.88,5.91 15.35,5.59 14.76,5.35 L14.4,2.81 C14.36,2.57 14.16,2.4 13.92,2.4 H10.08 C9.84,2.4 9.65,2.57 9.61,2.81 L9.25,5.35 C8.66,5.59 8.12,5.92 7.63,6.29 L5.24,5.33 C5.02,5.25 4.77,5.33 4.65,5.55 L2.74,8.87 C2.62,9.08 2.66,9.34 2.86,9.48 L4.89,11.06 C4.84,11.36 4.8,11.69 4.8,12 C4.8,12.31 4.82,12.64 4.87,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.67 5.01,18.74 5.23,18.67 L7.62,17.71 C8.12,18.09 8.65,18.41 9.24,18.65 L9.6,21.19 C9.65,21.43 9.84,21.6 10.08,21.6 H13.92 C14.16,21.6 14.36,21.43 14.39,21.19 L14.75,18.65 C15.34,18.41 15.88,18.09 16.37,17.71 L18.76,18.67 C18.98,18.75 19.23,18.67 19.35,18.45 L21.27,15.13 C21.39,14.91 21.34,14.66 21.15,14.52 L19.14,12.94 Z M12,15.6 C10.02,15.6 8.4,13.98 8.4,12 C8.4,10.02 10.02,8.4 12,8.4 C13.98,8.4 15.6,10.02 15.6,12 C15.6,13.98 13.98,15.6 12,15.6 Z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" />
+                            <TextBlock Text="缓存迁移与优化" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavBackup" Style="{StaticResource NavButton}" GroupName="MainNav" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M13,3 C8.03,3 4,7.03 4,12 H1 L4.89,15.89 L4.96,16.03 L9,12 H6 C6,8.13 9.13,5 13,5 C16.87,5 20,8.13 20,12 C20,15.87 16.87,19 13,19 C11.07,19 9.32,18.21 8.06,16.94 L6.64,18.36 C8.27,19.99 10.51,21 13,21 C17.97,21 22,16.97 22,12 C22,7.03 17.97,3 13,3 Z M12,8 V13 L16.28,15.54 L17,14.33 L13.5,12.25 V8 H12 Z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                  Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" />
+                            <TextBlock Text="备份与一键还原" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ==================== RIGHT MAIN CONTENT ==================== -->
+        <DockPanel Grid.Column="1">
+            <!-- Top Header Bar -->
+            <Border DockPanel.Dock="Top"
+                    Background="White"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtPageTitle" Text="系统体检总览" FontSize="19" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtPageSubtitle" Text="只读实时监控磁盘健康、SSD TRIM、内存与驱动版本" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="BadgePrivilege" CornerRadius="6" Padding="10,5" Margin="0,0,10,0" Background="{StaticResource WarnBgBrush}">
+                            <TextBlock x:Name="TxtPrivilege" Text="普通用户模式" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource WarnBrush}" />
+                        </Border>
+                        <Button x:Name="BtnElevate" Content="以管理员重启" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" Click="BtnElevate_Click" ToolTip="提权后可查看 NVMe SMART 温度/寿命、开启 NTFS TRIM、执行 DISM 系统更新清理" />
+                        <Button x:Name="BtnRefreshAll" Content="刷新系统体检" Style="{StaticResource PrimaryButton}" Click="BtnRefreshAll_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Status Strip at Bottom -->
+            <Border DockPanel.Dock="Bottom"
+                    Background="White"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="20,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtGlobalStatus" Text="就绪 — 所有检查均为只读，执行修改前会自动备份。" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <ProgressBar x:Name="GlobalProgress" Grid.Column="1" Width="160" Height="6" IsIndeterminate="True" Visibility="Collapsed" Foreground="{StaticResource PrimaryBrush}" />
+                </Grid>
+            </Border>
+
+            <!-- ==================== PAGES CONTAINER ==================== -->
+            <Grid Margin="22,18,22,16">
+
+                <!-- ==================== PAGE 1: SYSTEM OVERVIEW ==================== -->
+                <ScrollViewer x:Name="PageOverview" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- Drive Health Cards -->
+                        <TextBlock Text="磁盘容量健康状态" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <ItemsControl x:Name="ListDrives">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" Background="{Binding BadgeBgBrush}" CornerRadius="5" Padding="8,3">
+                                                    <TextBlock Text="{Binding HealthTag}" Foreground="{Binding AccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                            <ProgressBar Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="10" Margin="0,12,0,8"
+                                                         Foreground="{Binding AccentBrush}" Background="#E2E8F0" BorderThickness="0" />
+                                            <TextBlock Text="{Binding SummaryText}" FontSize="12.5" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- 3 Core Telemetry Cards -->
+                        <Grid Margin="0,2,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Memory Card -->
+                            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="内存与虚拟内存提交" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="TxtRamHeadline" Text="-" FontSize="20" FontWeight="Bold" FontFamily="{StaticResource MonoFont}" Margin="0,8,0,4" />
+                                    <TextBlock x:Name="TxtRamSub" Text="-" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SSD TRIM & SMART Card -->
+                            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="BtnQuickEnableTrim" DockPanel.Dock="Right" Content="一键开启 TRIM" Style="{StaticResource SmallActionButton}" Visibility="Collapsed" Click="BtnQuickEnableTrim_Click" />
+                                        <TextBlock Text="SSD TRIM 与 NVMe SMART" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="TxtTrimStatus" Text="-" FontSize="16" FontWeight="Bold" Margin="0,8,0,4" />
+                                    <TextBlock x:Name="TxtSmartSummary" Text="-" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Security & WSL Status Card -->
+                            <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="安全基线与 WSL 配置" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="TxtDefenderStatus" Text="-" FontSize="14" FontWeight="Bold" Foreground="{StaticResource SafeBrush}" Margin="0,8,0,4" />
+                                    <TextBlock x:Name="TxtWslQuickStatus" Text="-" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Key Processes & Core Drivers -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.15*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="重点进程内存监控 (泄漏与大户预警)" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                    <DataGrid x:Name="GridProcesses" IsReadOnly="True" MaxHeight="220">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="进程" Binding="{Binding Name}" Width="*" />
+                                            <DataGridTextColumn Header="数量" Binding="{Binding ProcessCount}" Width="52" />
+                                            <DataGridTextColumn Header="私有提交" Binding="{Binding PrivateText}" Width="88" />
+                                            <DataGridTemplateColumn Header="状态建议" Width="175">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding StatusNote}" Foreground="{Binding StatusBrush}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusNote}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="核心硬件驱动版本 (超过 18 个月自动提示)" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                    <DataGrid x:Name="GridDrivers" IsReadOnly="True" MaxHeight="220">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="设备" Binding="{Binding DeviceName}" Width="*" />
+                                            <DataGridTextColumn Header="版本" Binding="{Binding DriverVersion}" Width="110" />
+                                            <DataGridTextColumn Header="日期" Binding="{Binding DriverDate}" Width="84" />
+                                            <DataGridTemplateColumn Header="评估" Width="74">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold" FontSize="12" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ==================== PAGE 2: SAFE CLEANUP ==================== -->
+                <DockPanel x:Name="PageCleanup" Visibility="Collapsed">
+                    <!-- Action Toolbar -->
+                    <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtCleanupSummary" Text="点击“扫描可清理项”开始只读扫描（不会自动删除任何文件）" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="自动识别：临时文件、开发缓存、各类桌面软件 *-updater 更新包、旧版软件副本、回收站与卸载残留" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnScanCleanup" Content="只读扫描" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnScanCleanup_Click" />
+                                <Button Content="仅勾无风险项" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnSelectSafeOnly_Click" />
+                                <Button Content="清空勾选" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnClearSelection_Click" />
+                                <Button x:Name="BtnRunCleanup" Content="执行已勾选项" Style="{StaticResource PrimaryButton}" Click="BtnRunCleanup_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Post-Cleanup Before/After Comparison Banner -->
+                    <Border x:Name="BannerCleanupResult" DockPanel.Dock="Top" Visibility="Collapsed"
+                            Background="{StaticResource SafeBgBrush}" BorderBrush="#6EE7B7" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="打开清理日志" Style="{StaticResource SmallActionButton}" Click="BtnOpenLastLog_Click" />
+                            <TextBlock x:Name="TxtCleanupResultBanner" FontSize="13" FontWeight="SemiBold" Foreground="#065F46" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Cleanup Items DataGrid -->
+                    <Border Style="{StaticResource CardBorder}" Padding="0">
+                        <DataGrid x:Name="GridCleanup" BorderThickness="0" RowHeight="44">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="选" Width="44">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Click="CleanupCheckBox_Changed" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="分级" Width="76">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{Binding SafetyBg}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding SafetyBadge}" Foreground="{Binding SafetyFg}" FontSize="11.5" FontWeight="SemiBold" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="项目名称" Binding="{Binding Title}" Width="240" IsReadOnly="True" />
+                                <DataGridTextColumn Header="大小" Binding="{Binding SizeDisplay}" Width="105" IsReadOnly="True" />
+                                <DataGridTextColumn Header="说明与风险评估" Binding="{Binding Description}" Width="*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="执行结果" Binding="{Binding ResultText}" Width="125" IsReadOnly="True" />
+                                <DataGridTemplateColumn Header="操作" Width="88">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="打开位置" Style="{StaticResource SmallActionButton}"
+                                                    IsEnabled="{Binding CanOpenFolder}"
+                                                    Click="BtnOpenCleanupPath_Click" Tag="{Binding TargetPath}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </DockPanel>
+
+                <!-- ==================== PAGE 3: C-DRIVE SPACE ANALYZER ==================== -->
+                <DockPanel x:Name="PageAnalyzer" Visibility="Collapsed">
+                    <!-- Controls Bar -->
+                    <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="扫描目录：" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                <TextBox x:Name="TxtScanPath" Grid.Column="1" Text="C:\" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                    <Button x:Name="BtnScanUp" Content="上级目录" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnScanUp_Click" />
+                                    <Button x:Name="BtnStartSpaceScan" Content="开始排软链扫描" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnStartSpaceScan_Click" />
+                                    <Button x:Name="BtnCancelSpaceScan" Content="停止" Style="{StaticResource DangerButton}" IsEnabled="False" Click="BtnCancelSpaceScan_Click" />
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="快捷入口：" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,0" />
+                                <Button Content="C:\" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0" Click="BtnQuickScanPath_Click" Tag="C:\" />
+                                <Button Content="用户目录 (Users)" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0" Click="BtnQuickScanPath_Click" Tag="USER" />
+                                <Button Content="AppData\Local" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0" Click="BtnQuickScanPath_Click" Tag="LOCALAPPDATA" />
+                                <Button Content="AppData\Roaming" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0" Click="BtnQuickScanPath_Click" Tag="APPDATA" />
+                                <Button Content="D:\" Style="{StaticResource SmallActionButton}" Margin="0,0,12,0" Click="BtnQuickScanPath_Click" Tag="D:\" />
+                                <TextBlock x:Name="TxtScanStats" Text="严格跳过 Junction/软链，双击目录可逐层下钻定位大户" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Split Results -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="14" Margin="0,0,12,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="子目录 / 文件真实占用排行（双击文件夹进入下一级）" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <DataGrid x:Name="GridSpaceChildren" IsReadOnly="True" MouseDoubleClick="GridSpaceChildren_DoubleClick">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*" />
+                                        <DataGridTextColumn Header="类型" Binding="{Binding TypeLabel}" Width="82" />
+                                        <DataGridTextColumn Header="真实大小 / 目标" Binding="{Binding SizeDisplay}" Width="115" />
+                                        <DataGridTextColumn Header="占比" Binding="{Binding PercentText}" Width="58" />
+                                        <DataGridTemplateColumn Header="操作" Width="74">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Button Content="打开" Style="{StaticResource SmallActionButton}" Click="BtnOpenSpacePath_Click" Tag="{Binding FullPath}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="14">
+                            <TabControl BorderThickness="0" Background="Transparent">
+                                <TabItem Header="Top 35 单体大文件 (≥100MB)">
+                                    <DataGrid x:Name="GridLargeFiles" IsReadOnly="True" Margin="0,8,0,0">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="大小" Binding="{Binding SizeDisplay}" Width="84" />
+                                            <DataGridTextColumn Header="完整路径" Binding="{Binding FullPath}" Width="*" />
+                                            <DataGridTemplateColumn Header="定位" Width="64">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Button Content="打开" Style="{StaticResource SmallActionButton}" Click="BtnOpenSpacePath_Click" Tag="{Binding FullPath}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                                <TabItem Header="已自动跳过的软链 / Junction">
+                                    <DataGrid x:Name="GridSkippedLinks" IsReadOnly="True" Margin="0,8,0,0">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="软链路径 (未计入本盘)" Binding="{Binding FullPath}" Width="*" />
+                                            <DataGridTextColumn Header="真实目标位置" Binding="{Binding LinkTarget}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                            </TabControl>
+                        </Border>
+                    </Grid>
+                </DockPanel>
+
+                <!-- ==================== PAGE 4: DEV CACHE & OPTIMIZE ==================== -->
+                <ScrollViewer x:Name="PageOptimize" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- Card 1: Dev Cache Environment Migration -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBox x:Name="TxtCacheBaseDir" Width="160" Text="D:\DevCache" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <Button Content="更新目标路径" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnReloadDevCache_Click" />
+                                        <Button Content="备份并迁移已勾选项" Style="{StaticResource PrimaryButton}" Click="BtnApplyDevCache_Click" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="1. 开发缓存环境变量迁移（防 C 盘反复爆满）" FontSize="14.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="将 Go / npm / uv / pip / NuGet / Playwright 缓存永久指到非系统盘；应用前自动备份 HKCU\Environment" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DataGrid x:Name="GridDevCache" RowHeight="38">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="选" Width="44">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="工具" Binding="{Binding ToolLabel}" Width="140" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="环境变量名" Binding="{Binding VarName}" Width="180" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="当前配置" Binding="{Binding CurrentDisplay}" Width="*" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="目标目录" Binding="{Binding TargetValue}" Width="210" IsReadOnly="False" />
+                                        <DataGridTemplateColumn Header="状态" Width="96">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold" FontSize="12" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card 2 & 3 side-by-side -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Card 2: WSL2 / Docker Memory & VHDX Helper -->
+                            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="2. WSL2 / Docker 内存上限与空间维护" FontSize="14.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="16 GB 笔记本建议设 4 GB，以 UTF-8 无 BOM 格式写入 .wslconfig（保存前自动备份）" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,12" TextWrapping="Wrap" />
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="85" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="85" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="内存上限 (GB)：" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBox x:Name="TxtWslMemGB" Grid.Column="1" Text="4" Margin="0,0,14,0" />
+                                        <TextBlock Grid.Column="2" Text="Swap (GB)：" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBox x:Name="TxtWslSwapGB" Grid.Column="3" Text="2" />
+                                    </Grid>
+
+                                    <CheckBox x:Name="ChkWslAutoReclaim" Content="启用渐进式自动内存回收 (autoMemoryReclaim=gradual)" IsChecked="True" Margin="0,0,0,12" />
+
+                                    <WrapPanel>
+                                        <Button Content="备份并保存 .wslconfig" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8" Click="BtnSaveWslConfig_Click" />
+                                        <Button Content="执行 wsl --shutdown" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" Click="BtnWslShutdown_Click" />
+                                        <Button Content="查询 docker system df" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" Click="BtnDockerDf_Click" />
+                                        <Button Content="复制压缩 VHDX 命令" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8" Click="BtnCopyVhdxCmd_Click" />
+                                    </WrapPanel>
+
+                                    <TextBox x:Name="TxtWslOutput" IsReadOnly="True" TextWrapping="Wrap" Height="92" VerticalScrollBarVisibility="Auto"
+                                             FontFamily="{StaticResource MonoFont}" FontSize="11.5" Background="{StaticResource SurfaceSubtleBrush}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 3: SSD TRIM & AC Power & GameDVR -->
+                            <Border Grid.Column="1" Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="3. SSD TRIM 与笔记本防卡顿设置" FontSize="14.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="仅优化交流插电 (AC) 参数，电池 (DC) 保持原省电配置不伤续航；绝不修改安全组件" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,12" TextWrapping="Wrap" />
+
+                                    <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="7" Padding="12,10" Margin="0,0,0,10">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="开启 NTFS TRIM" Style="{StaticResource SmallActionButton}" Click="BtnQuickEnableTrim_Click" />
+                                            <StackPanel>
+                                                <TextBlock Text="NTFS SSD TRIM (DisableDeleteNotify)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtOptTrimDetail" Text="-" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <CheckBox x:Name="ChkDisableUsbSuspendAc" Content="仅交流插电 (AC) 关闭 USB 选择性暂停（减少外接鼠标微卡顿）" Margin="0,4,0,8" />
+                                    <CheckBox x:Name="ChkModeratePcieAc" Content="仅交流插电 (AC) 将 PCIe 节能从“最大省电”调为“中等省电”" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="ChkDisableGameDvr" Content="关闭 Xbox GameDVR 后台游戏录制钩子" Margin="0,0,0,14" />
+
+                                    <Button Content="备份并应用上述防卡顿设置" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="BtnApplyPowerGameDvr_Click" />
+                                    <TextBlock x:Name="TxtPowerDcNote" Text="-" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ==================== PAGE 5: BACKUP & ONE-CLICK RESTORE ==================== -->
+                <DockPanel x:Name="PageBackup" Visibility="Collapsed">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="自动配置备份与一键还原中心" FontSize="14.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TxtBackupDirInfo" Text="-" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="打开备份目录" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnOpenBackupDir_Click" />
+                                <Button Content="打开清理日志" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnOpenLogsDir_Click" />
+                                <Button Content="刷新列表" Style="{StaticResource PrimaryButton}" Click="BtnRefreshBackups_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource CardBorder}" Padding="14" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="操作与还原执行日志" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <TextBox x:Name="TxtOperationLog" IsReadOnly="True" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="11.8" Background="{StaticResource SurfaceSubtleBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Padding="0">
+                        <DataGrid x:Name="GridBackups" IsReadOnly="True" BorderThickness="0" RowHeight="42">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="备份时间" Binding="{Binding Timestamp}" Width="155" />
+                                <DataGridTextColumn Header="变更内容" Binding="{Binding ActionSummary}" Width="240" />
+                                <DataGridTextColumn Header="详情" Binding="{Binding DetailsText}" Width="*" />
+                                <DataGridTemplateColumn Header="操作" Width="175">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="打开目录" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0"
+                                                        Click="BtnOpenSpacePath_Click" Tag="{Binding FolderPath}" />
+                                                <Button Content="一键还原" Style="{StaticResource SmallActionButton}"
+                                                        Click="BtnRestoreSnapshot_Click" Tag="{Binding FolderPath}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </DockPanel>
+
+            </Grid>
+        </DockPanel>
+    </Grid>
+</Window>
